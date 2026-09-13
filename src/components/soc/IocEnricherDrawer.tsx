@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Globe2, ShieldAlert, ShieldCheck, ExternalLink, Copy, 
-  Check, X, Search, Terminal, AlertTriangle, Cpu, ArrowRight 
+  Check, X, Search, Terminal, AlertTriangle, Cpu, ArrowRight,
+  Server, Network, Bug, Layers, Radio
 } from 'lucide-react';
 
 interface IocEnricherDrawerProps {
@@ -21,6 +22,11 @@ export const IocEnricherDrawer: React.FC<IocEnricherDrawerProps> = ({
   const [isResolvingPtr, setIsResolvingPtr] = useState<boolean>(false);
   const [ptrError, setPtrError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const [shodanData, setShodanData] = useState<any>(null);
+  const [isResolvingShodan, setIsResolvingShodan] = useState<boolean>(false);
+  const [rdapData, setRdapData] = useState<any>(null);
+  const [isResolvingRdap, setIsResolvingRdap] = useState<boolean>(false);
 
   const cleanIp = (ip || '').trim();
 
@@ -130,6 +136,36 @@ export const IocEnricherDrawer: React.FC<IocEnricherDrawerProps> = ({
     };
 
     resolveDoH();
+
+    // Live Shodan InternetDB & Universal RDAP Queries
+    if (!ipClass.isBogon) {
+      setIsResolvingShodan(true);
+      fetch('/api/osint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'shodan_internetdb', ip: cleanIp })
+      })
+        .then(r => r.json())
+        .then(d => { if (isMounted && d.success) setShodanData(d.data); })
+        .catch(() => {})
+        .finally(() => { if (isMounted) setIsResolvingShodan(false); });
+
+      setIsResolvingRdap(true);
+      fetch('/api/osint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'rdap_whois', target: cleanIp })
+      })
+        .then(r => r.json())
+        .then(d => { if (isMounted && d.success) setRdapData(d.data); })
+        .catch(() => {})
+        .finally(() => { if (isMounted) setIsResolvingRdap(false); });
+    } else {
+      setShodanData(null);
+      setRdapData(null);
+      setIsResolvingShodan(false);
+      setIsResolvingRdap(false);
+    }
 
     return () => {
       isMounted = false;
@@ -242,6 +278,113 @@ export const IocEnricherDrawer: React.FC<IocEnricherDrawerProps> = ({
           </div>
         </div>
 
+        {/* Live Shodan InternetDB Oracle */}
+        <div className="p-3 bg-[#050505] border border-neutral-800 rounded-none space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Server className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-bold">
+                SHODAN INTERNETDB (ZERO-KEY ORACLE)
+              </span>
+            </div>
+            <span className="text-[9px] px-1.5 py-0.2 bg-neutral-900 border border-neutral-800 text-cyan-400 font-bold">
+              OFFICIAL API
+            </span>
+          </div>
+
+          <div className="p-2.5 bg-[#000000] border border-neutral-800 space-y-2">
+            {isResolvingShodan ? (
+              <span className="text-xs text-neutral-500 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-none bg-cyan-400 animate-pulse" />
+                Querying Shodan InternetDB...
+              </span>
+            ) : shodanData ? (
+              <>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-neutral-500 uppercase">Open Ports ({shodanData.ports?.length || 0}):</span>
+                  <div className="flex flex-wrap gap-1">
+                    {shodanData.ports?.length ? (
+                      shodanData.ports.map((p: number) => (
+                        <span key={p} className="text-[10px] px-1.5 py-0.2 bg-cyan-950/60 border border-cyan-800/60 text-cyan-300 font-bold font-mono">
+                          :{p}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-xs text-neutral-600">No open ports indexed</span>
+                    )}
+                  </div>
+                </div>
+
+                {shodanData.vulns?.length > 0 && (
+                  <div className="space-y-1 pt-1 border-t border-neutral-900">
+                    <span className="text-[10px] text-red-400 uppercase font-bold flex items-center gap-1">
+                      <Bug className="w-3 h-3" />
+                      Known CVEs ({shodanData.vulns.length}):
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {shodanData.vulns.map((v: string) => (
+                        <span key={v} className="text-[9px] px-1.5 py-0.2 bg-red-950/60 border border-red-800/60 text-red-300 font-bold font-mono">
+                          {v}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {shodanData.hostnames?.length > 0 && (
+                  <div className="text-[10px] text-neutral-400 pt-1 border-t border-neutral-900 truncate">
+                    <span className="text-neutral-500 mr-1">Hostnames:</span>
+                    {shodanData.hostnames.join(', ')}
+                  </div>
+                )}
+              </>
+            ) : (
+              <span className="text-xs text-neutral-600">No Shodan records for this IP address</span>
+            )}
+          </div>
+        </div>
+
+        {/* Live Universal RDAP (ARIN / RIPE) Allocation */}
+        <div className="p-3 bg-[#050505] border border-neutral-800 rounded-none space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Network className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-bold">
+                UNIVERSAL RDAP WHOIS (RFC 7480)
+              </span>
+            </div>
+            <span className="text-[9px] px-1.5 py-0.2 bg-neutral-900 border border-neutral-800 text-emerald-400 font-bold">
+              ARIN / RIPE
+            </span>
+          </div>
+
+          <div className="p-2.5 bg-[#000000] border border-neutral-800 space-y-1.5">
+            {isResolvingRdap ? (
+              <span className="text-xs text-neutral-500 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-none bg-emerald-400 animate-pulse" />
+                Querying IETF RDAP registry...
+              </span>
+            ) : rdapData ? (
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span className="text-[9px] text-neutral-500 block uppercase">Organization:</span>
+                  <span className="text-neutral-200 font-bold truncate block">{rdapData.orgName}</span>
+                </div>
+                <div>
+                  <span className="text-[9px] text-neutral-500 block uppercase">NetRange:</span>
+                  <span className="text-cyan-400 font-mono text-[10px] truncate block">{rdapData.startAddress} - {rdapData.endAddress}</span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-[9px] text-neutral-500 block uppercase">Abuse Contact:</span>
+                  <span className="text-rose-400 font-mono text-[11px] select-all">{rdapData.abuseEmail}</span>
+                </div>
+              </div>
+            ) : (
+              <span className="text-xs text-neutral-600">No RDAP allocation found</span>
+            )}
+          </div>
+        </div>
+
         {/* Quick Active Containment Snippet */}
         <div className="p-3 bg-[#050505] border border-neutral-800 rounded-none space-y-2">
           <div className="flex items-center justify-between">
@@ -308,12 +451,42 @@ export const IocEnricherDrawer: React.FC<IocEnricherDrawerProps> = ({
             </a>
 
             <a
+              href={`https://otx.alienvault.com/indicator/ip/${encodeURIComponent(cleanIp)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white flex items-center justify-between transition-colors"
+            >
+              <span>AlienVault OTX</span>
+              <ExternalLink className="w-3 h-3 text-neutral-500" />
+            </a>
+
+            <a
               href={`https://search.censys.io/hosts/${encodeURIComponent(cleanIp)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white flex items-center justify-between transition-colors"
             >
               <span>Censys</span>
+              <ExternalLink className="w-3 h-3 text-neutral-500" />
+            </a>
+
+            <a
+              href={`https://urlscan.io/search/#ip:${encodeURIComponent(cleanIp)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white flex items-center justify-between transition-colors"
+            >
+              <span>urlscan.io</span>
+              <ExternalLink className="w-3 h-3 text-neutral-500" />
+            </a>
+
+            <a
+              href={`https://www.hybrid-analysis.com/search?query=${encodeURIComponent(cleanIp)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white flex items-center justify-between transition-colors"
+            >
+              <span>Hybrid Analysis</span>
               <ExternalLink className="w-3 h-3 text-neutral-500" />
             </a>
 

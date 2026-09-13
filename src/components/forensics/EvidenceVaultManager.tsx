@@ -2,7 +2,8 @@ import React, { useState, useRef } from 'react';
 import { 
   Lock, Shield, CheckCircle2, AlertTriangle, FileText, 
   Upload, Copy, Check, Download, RefreshCw, Layers, 
-  UserCheck, ShieldAlert, Key, Plus, Trash2, ArrowRight
+  UserCheck, ShieldAlert, Key, Plus, Trash2, ArrowRight,
+  ExternalLink, Loader2, ShieldCheck
 } from 'lucide-react';
 
 export interface ChainOfCustodyEntry {
@@ -123,6 +124,32 @@ export const EvidenceVaultManager: React.FC = () => {
   const [newTransferredTo, setNewTransferredTo] = useState<string>('');
   const [newLocation, setNewLocation] = useState<string>('');
   const [newPurpose, setNewPurpose] = useState<string>('');
+
+  // CIRCL Hashlookup NSRL State
+  const [circlStatus, setCirclStatus] = useState<any>(null);
+  const [isCheckingCircl, setIsCheckingCircl] = useState<boolean>(false);
+
+  const verifyCirclNsrl = async (hash: string) => {
+    setIsCheckingCircl(true);
+    setCirclStatus(null);
+    try {
+      const res = await fetch('/api/osint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'circl_hashlookup', hash })
+      });
+      const json = await res.json();
+      if (json.success) {
+        setCirclStatus(json.data);
+      } else {
+        setCirclStatus({ knownGood: false, status: 'NOT_FOUND' });
+      }
+    } catch {
+      setCirclStatus({ knownGood: false, status: 'GATEWAY_ERROR' });
+    } finally {
+      setIsCheckingCircl(false);
+    }
+  };
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -478,6 +505,64 @@ export const EvidenceVaultManager: React.FC = () => {
             <div className="p-2 bg-neutral-900 border border-neutral-800 text-[11px]">
               <div className="text-[9px] text-neutral-500 uppercase">NOTES / ACQUISITION HARDWARE</div>
               <div className="text-neutral-400 leading-relaxed">{selectedItem.notes}</div>
+            </div>
+
+            {/* CIRCL Hashlookup & NIST NSRL Known Good Verifier */}
+            <div className="p-2.5 bg-neutral-900 border border-neutral-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-cyan-400 font-bold uppercase flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
+                  CIRCL HASHLOOKUP / NIST NSRL VERIFIER
+                </span>
+                <button
+                  onClick={() => verifyCirclNsrl(selectedItem.sha256)}
+                  disabled={isCheckingCircl}
+                  className="px-2 py-1 bg-cyan-950/60 hover:bg-cyan-900 border border-cyan-800/80 text-cyan-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  {isCheckingCircl ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                  <span>QUERY NSRL</span>
+                </button>
+              </div>
+
+              {circlStatus && (
+                <div className={`p-2 border text-[11px] space-y-1 ${
+                  circlStatus.knownGood 
+                    ? 'bg-emerald-950/30 border-emerald-800 text-emerald-300' 
+                    : 'bg-amber-950/30 border-amber-800 text-amber-300'
+                }`}>
+                  <div className="flex items-center justify-between font-bold">
+                    <span>{circlStatus.status}</span>
+                    <span>{circlStatus.knownGood ? 'AUTHENTIC OS FILE' : 'ANOMALY / UNKNOWN'}</span>
+                  </div>
+                  {circlStatus.fileName && (
+                    <div className="text-[10px] text-neutral-300 truncate">
+                      File: {circlStatus.fileName} ({circlStatus.productCode || 'NSRL Reference'})
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Threat Intel Pivots for Hash */}
+              <div className="flex gap-2 pt-1">
+                <a
+                  href={`https://www.virustotal.com/gui/file/${selectedItem.sha256}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 p-1 bg-black border border-neutral-800 hover:border-neutral-700 text-neutral-400 hover:text-white text-[10px] text-center flex items-center justify-center gap-1"
+                >
+                  <span>VirusTotal</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+                <a
+                  href={`https://www.hybrid-analysis.com/search?query=${selectedItem.sha256}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 p-1 bg-black border border-neutral-800 hover:border-neutral-700 text-neutral-400 hover:text-white text-[10px] text-center flex items-center justify-center gap-1"
+                >
+                  <span>Hybrid Analysis</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              </div>
             </div>
           </div>
         </div>

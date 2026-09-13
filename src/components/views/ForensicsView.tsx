@@ -15,6 +15,8 @@ import { PcapForensicsAnalyzer } from '../forensics/PcapForensicsAnalyzer';
 import { EvtxThreatHunter } from '../forensics/EvtxThreatHunter';
 import { EvidenceVaultManager } from '../forensics/EvidenceVaultManager';
 import { ExifMetadataInspector } from '../forensics/ExifMetadataInspector';
+import { OsintFrameworkMatrix } from '../forensics/OsintFrameworkMatrix';
+import { HibpCredentialAudit } from '../forensics/HibpCredentialAudit';
 
 export type ForensicsTab = 
   | 'memory'
@@ -22,6 +24,8 @@ export type ForensicsTab =
   | 'evtx'
   | 'evidence'
   | 'exif'
+  | 'osint-framework'
+  | 'hibp'
   | 'defanger'
   | 'username'
   | 'name'
@@ -591,6 +595,30 @@ export const ForensicsView: React.FC<ForensicsViewProps> = ({ initialTab = 'memo
             <span>EXIF & STEGO</span>
           </button>
 
+          <button
+            onClick={() => setActiveTab('osint-framework')}
+            className={`px-2.5 py-1 text-xs font-mono rounded-none border transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === 'osint-framework'
+                ? 'bg-neutral-900 border-neutral-700 text-white font-bold'
+                : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-950 border-transparent'
+            }`}
+          >
+            <Compass className="w-3.5 h-3.5 text-cyan-400" />
+            <span>OSINT FRAMEWORK</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('hibp')}
+            className={`px-2.5 py-1 text-xs font-mono rounded-none border transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              activeTab === 'hibp'
+                ? 'bg-neutral-900 border-neutral-700 text-white font-bold'
+                : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-950 border-transparent'
+            }`}
+          >
+            <KeyRound className="w-3.5 h-3.5 text-rose-400" />
+            <span>HIBP PWNED</span>
+          </button>
+
           <div className="h-4 w-[1px] bg-neutral-800 mx-1 shrink-0" />
 
           <button
@@ -711,6 +739,14 @@ export const ForensicsView: React.FC<ForensicsViewProps> = ({ initialTab = 'memo
       ) : activeTab === 'exif' ? (
         <div className="flex-1 w-full h-full overflow-hidden bg-black">
           <ExifMetadataInspector onPivotToGodsEye={(lat, lon) => { setActiveTab('gods-eye'); }} />
+        </div>
+      ) : activeTab === 'osint-framework' ? (
+        <div className="flex-1 w-full h-full overflow-hidden bg-black">
+          <OsintFrameworkMatrix />
+        </div>
+      ) : activeTab === 'hibp' ? (
+        <div className="flex-1 w-full h-full overflow-hidden bg-black">
+          <HibpCredentialAudit />
         </div>
       ) : (
         <>
