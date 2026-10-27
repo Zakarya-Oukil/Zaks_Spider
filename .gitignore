@@ -32,3 +32,6 @@ dist-ssr
 .vercel
 
 .vercel
+
+# Local graphify code-index cache
+graphify-out/
