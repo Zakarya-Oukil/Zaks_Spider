@@ -31,6 +31,7 @@ const OSINT_FRAMEWORK_DATA: OsintCategory[] = [
     tools: [
       { name: 'WhatsMyName Web', url: 'https://whatsmyname.app/', queryUrl: 'https://whatsmyname.app/?q={target}', desc: 'Fast identification of usernames across 600+ web platforms', tags: ['Profiles', 'Global'] },
       { name: 'NameChk', url: 'https://namechk.com/', queryUrl: 'https://namechk.com/', desc: 'Check username availability and registered social network handles', tags: ['Social', 'Handles'] },
+      { name: 'UserSearch', url: 'https://usersearch.com/', desc: 'Username, email and phone research using public and integrated premium data. Some username searches need no account; full access requires an account and premium data is paid.', tags: ['Freemium', 'Username', 'Email', 'Phone'] },
       { name: 'Instant Username Search', url: 'https://instantusername.com/', queryUrl: 'https://instantusername.com/#/?q={target}', desc: 'Real-time WebSocket handle availability across 100+ services', tags: ['Fast', 'Live'] },
       { name: 'GitHub User Search', url: 'https://github.com/search', queryUrl: 'https://github.com/search?q={target}&type=users', desc: 'Code commits, Gists, PGP public keys, and repository history', tags: ['Dev', 'Code'] },
       { name: 'Keybase Directory', url: 'https://keybase.io/', queryUrl: 'https://keybase.io/{target}', desc: 'Cryptographic identity proofs, PGP keys, and verified social ties', tags: ['Crypto', 'PGP'] },
